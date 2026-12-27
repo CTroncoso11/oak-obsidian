@@ -1,6 +1,8 @@
 # Oak Diagrams for Obsidian
 
-Shows `.oak` diagrams in Obsidian.
+Write a diagram as text and see it drawn, and moving, in your notes.
+
+![An order travels from the shop to the API and to the database, and the shop gets its answer](docs/order.svg)
 
 ## Network use
 
@@ -38,6 +40,64 @@ page: plan
 - `![[shop.oak]]` does not draw: Obsidian has no public way for a plugin to do it. Use a block with `file:`.
 
 The language: https://openarchkit.dev/docs/
+
+## Animations
+
+Add an `animate` block, and the diagram gets a play button. This one is the picture above:
+
+````markdown
+```oak
+architecture right format 3
+packet order "Order" [shape: pill, size: 20]
+packet ok "Paid" [color: green, shape: pill, size: 20]
+shop "Web shop" [tech: react]
+api "Orders API" [tech: nestjs]
+db "Orders" [tech: postgres]
+shop -> api
+api -> db
+
+animate scene
+  step : "The client buys" hold 3s
+    send order shop -> api [over: 1500ms]
+  step : "The API saves the order" hold 3s
+    send order api -> db [over: 1500ms]
+      set db [fill: green, over: 500ms]
+  step : "The shop says that it is paid" hold 3s
+    send ok api -> shop [over: 1500ms]
+```
+````
+
+`animate build` and `animate walkthrough` show the pieces one by one, without writing each step. More in [Animation](https://openarchkit.dev/docs/animation/) and [Scenes](https://openarchkit.dev/docs/scenes/).
+
+## Scenarios
+
+A scenario is a case that a person can play: what happens when all is well, and what happens when something fails. Each one gets its own button:
+
+````markdown
+```oak
+architecture right format 3
+packet order "POST /orders" [shape: pill, size: 20]
+packet ok "201" [color: green]
+packet down "503" [color: red]
+client "Client" [tech: react]
+api "API" [tech: nestjs]
+client -> api
+
+scenario normal "Normal order" [expect: 201]
+  step : "The API takes the order"
+    send order client -> api
+      send ok api -> client
+
+scenario outage "Database is down" [expect: 503]
+  step : "The API answers with an error"
+    send order client -> api
+      send down api -> client
+```
+````
+
+![A note with the buttons of its scenarios, while one of them plays](screenshots/desktop-4.png)
+
+A piece can also answer to a touch, and an arrow can open the message that it carries: see [Interaction](https://openarchkit.dev/docs/interaction/).
 
 ## Build
 
