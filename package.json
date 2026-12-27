@@ -1,0 +1,27 @@
+{
+  "name": "obsidian-oak",
+  "version": "0.1.0",
+  "private": true,
+  "author": "Cristian Troncoso (https://openarchkit.dev)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsx scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run build && npm test"
+  },
+  "devDependencies": {
+    "@codemirror/commands": "^6.8.0",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.13",
+    "@types/node": "^26.6.12",
+    "oak-format": "0.4.0",
+    "obsidian": "1.16.0",
+    "playwright": "^1.66.1",
+    "rolldown": "^1.6.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
