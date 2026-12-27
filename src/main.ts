@@ -1,11 +1,16 @@
-import { close } from 'oak-format/embedded';
+import { close, loadIconsWith } from 'oak-format/embedded';
 import { Plugin, normalizePath } from 'obsidian';
 import { OakBlock } from './block.ts';
+import { icons } from './icons.ts';
 import { texts } from './texts.ts';
 import { OakView, VIEW_TYPE } from './view.ts';
 
 export default class OakPlugin extends Plugin {
   override onload(): void {
+    loadIconsWith(icons.read);
+    this.app.workspace.onLayoutReady(() => void icons.fill());
+    this.registerDomEvent(window, 'online', () => void icons.fill());
+    this.register(() => icons.close());
     this.registerMarkdownCodeBlockProcessor('oak', (text, element, context) => {
       const block = new OakBlock(this.app, element, text, context.sourcePath);
       context.addChild(block);

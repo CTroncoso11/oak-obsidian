@@ -12,7 +12,8 @@ const PORT = 9333;
 
 export interface App {
   page: Page;
-  pages(): Page[];
+  /** Reloads the app as it is on a phone. */
+  toPhone(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -44,10 +45,18 @@ export async function openObsidian(files: Readonly<Record<string, string>>, plug
   // The user of a new vault has to say that its plugins are trusted.
   await page.evaluate((id) => localStorage.setItem(`enable-plugin-${id}`, 'true'), VAULT_ID);
   await page.reload();
-  await page.waitForFunction(`globalThis.app?.plugins?.plugins?.['oak-diagrams'] !== undefined && app.workspace.layoutReady`, undefined, { timeout: 30_000 });
+  const waitForPlugin = (): Promise<unknown> => page.waitForFunction(`globalThis.app?.plugins?.plugins?.['oak-diagrams'] !== undefined && app.workspace.layoutReady`, undefined, { timeout: 30_000 });
+  await waitForPlugin();
   return {
     page,
-    pages: () => context.pages(),
+    async toPhone() {
+      const session = await context.newCDPSession(page);
+      await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: false });
+      const reloaded = page.waitForEvent('load');
+      await page.evaluate('void setTimeout(() => app.emulateMobile(true), 50)');
+      await reloaded;
+      await waitForPlugin();
+    },
     async close() {
       await browser.close();
       child.kill();

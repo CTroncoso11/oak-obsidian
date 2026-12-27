@@ -1,5 +1,6 @@
 import { mount, type OakTheme, type OakViewer } from 'oak-format/embedded';
 import { Component, type App } from 'obsidian';
+import { icons } from './icons.ts';
 import { lang } from './texts.ts';
 
 const themeOf = (element: HTMLElement): OakTheme => (element.ownerDocument.body.classList.contains('theme-dark') ? 'dark' : 'light');
@@ -27,6 +28,7 @@ export class Picture extends Component {
 
   override onload(): void {
     this.registerEvent(this.app.workspace.on('css-change', () => void this.draw()));
+    this.registerEvent(icons.on('back', () => this.redraw()));
     this.register(this.place.onNodeInserted(() => void this.draw()));
     this.register(this.place.onWindowMigrated(() => void this.draw()));
   }
@@ -48,6 +50,12 @@ export class Picture extends Component {
     this.setting = undefined;
     this.text = undefined;
     this.place.empty();
+  }
+
+  /** The same text again, with the icons that were missing. */
+  private redraw(): void {
+    this.setting = undefined;
+    void this.draw();
   }
 
   private async draw(): Promise<void> {

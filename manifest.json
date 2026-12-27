@@ -1,9 +1,9 @@
 {
   "id": "oak-diagrams",
   "name": "Oak Diagrams",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.8.7",
-  "description": "Shows .oak diagrams: in code blocks of your notes and as files of your vault. Works offline.",
+  "description": "Shows .oak diagrams: in code blocks of your notes and as files of your vault.",
   "author": "Cristian Troncoso",
   "authorUrl": "https://openarchkit.dev",
   "isDesktopOnly": false

@@ -60,8 +60,14 @@
   min-height: 0;
 }
 
-.is-phone .oak-diagrams-view {
+/* On a phone the bar of Obsidian floats over the end of the view. */
+.is-phone .view-content.oak-diagrams-view {
   flex-direction: column;
+  padding-bottom: var(--view-bottom-spacing);
+}
+
+.is-phone .oak-diagrams-drawing {
+  padding-bottom: var(--size-4-2);
 }
 
 .is-phone .oak-diagrams-text {

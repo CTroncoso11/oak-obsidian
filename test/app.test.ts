@@ -3,6 +3,16 @@ import { OBSIDIAN, openObsidian, type App } from './obsidian.ts';
 
 const SHOP = 'pages "Shop"\r\n\r\npage map "Map"\r\n  architecture right\r\n  web "Web" [tech: react]\r\n  api "API" [tech: nestjs]\r\n  web -> api\r\n\r\npage plan "Plan"\r\n  flow right\r\n  x "One"\r\n  y "Two"\r\n  x -> y\r\n';
 const block = (text: string): string => `\`\`\`oak\n${text}\n\`\`\`\n\n`;
+const PLAY = `architecture right format 3
+packet order "POST"
+client "Client"
+api "API"
+client -> api
+
+scenario normal "Normal order"
+  step : "The client buys" hold 5s
+    send order client -> api [over: 2s]
+`;
 const NOTE = `# Note\n\n${block('flow right\na "Order"\nb "Paid"\na -> b')}${block('file: shop.oak\npage: plan')}${block('flow\na ->')}${block('file: later.oak')}`;
 
 /** The words of each diagram of the active view, also what is wrong in it. */
@@ -23,7 +33,7 @@ describe.skipIf(!OBSIDIAN)('in Obsidian', () => {
   const read = (path: string): Promise<unknown> => run(`return app.vault.adapter.read('${path}')`);
 
   beforeAll(async () => {
-    app = await openObsidian({ 'note.md': NOTE, 'shop.oak': SHOP, 'edit.oak': SHOP }, 'dist');
+    app = await openObsidian({ 'note.md': NOTE, 'shop.oak': SHOP, 'edit.oak': SHOP, 'play.md': block(PLAY) }, process.env.PLUGIN_DIR ?? 'dist');
   }, 60_000);
   afterAll(() => app.close(), 30_000);
 
@@ -88,6 +98,26 @@ describe.skipIf(!OBSIDIAN)('in Obsidian', () => {
     await seen(/^Outside$/);
   });
 
+  test('a person plays a scenario inside a note', async () => {
+    await run(`await app.workspace.getLeaf(false).setViewState({ type: 'markdown', state: { file: 'play.md', mode: 'preview' }, active: true })`);
+    await seen(/Client.*API/);
+    const list = app.page.locator('.oak-play select:visible');
+    const tab = app.page.locator('.oak-play-tab:visible');
+    await list.or(tab).first().waitFor();
+    if (await list.count()) await list.selectOption('normal');
+    else await tab.first().click();
+    await app.page.getByText('The client buys').first().waitFor({ timeout: 5000 });
+  });
+
+  test('the icons come in the background, are kept, and the drawing has them', async () => {
+    const kept = `new Promise((done) => { const open = indexedDB.open('oak-diagrams'); open.onsuccess = () => { const count = open.result.transaction('icons').objectStore('icons').count(); count.onsuccess = () => { open.result.close(); done(count.result); }; }; })`;
+    await expect.poll(() => app.page.evaluate(kept), { timeout: 25_000 }).toBe(256);
+    await write('brand.oak', 'architecture\na "A" [icon: "si:react"]');
+    await openFile('brand.oak');
+    await seen(/A/);
+    await app.page.waitForFunction(`[...app.workspace.activeLeaf.view.containerEl.querySelectorAll('.oak-diagrams-picture div')].some((div) => div.shadowRoot?.querySelector('symbol[id^="si-react"]'))`, undefined, { timeout: 5000 });
+  });
+
   test('the command makes a file and opens it with its text', async () => {
     for (let n = 0; n < 2; n++) await run(`app.commands.executeCommandById('oak-diagrams:create')`).then(() => app.page.waitForTimeout(700));
     expect(await run(`return app.vault.getFiles().filter(({ name }) => /^Diagram.*\\.oak$/.test(name)).length`)).toBe(2);
@@ -120,5 +150,13 @@ describe.skipIf(!OBSIDIAN)('in Obsidian', () => {
     await openFile('shop.oak');
     await openNote('preview');
     await seen(/Order/);
+  });
+
+  test('on a phone the bar of Obsidian does not cover the end of a file', async () => {
+    await app.toPhone();
+    await openFile('shop.oak');
+    await seen(/Web.*API/);
+    const gap = await run(`return document.querySelector('.mobile-navbar').getBoundingClientRect().top - app.workspace.activeLeaf.view.containerEl.querySelector('.oak-diagrams-picture').getBoundingClientRect().bottom`);
+    expect(gap).toBeGreaterThanOrEqual(0);
   });
 });

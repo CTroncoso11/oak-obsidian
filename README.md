@@ -1,6 +1,14 @@
 # Oak Diagrams for Obsidian
 
-Shows `.oak` diagrams in Obsidian. The engine, the icons and the layout are inside the plugin, so it works offline and sends nothing.
+Shows `.oak` diagrams in Obsidian.
+
+## Network use
+
+The first time, the plugin downloads its icons in the background: about 5 MB from [jsDelivr](https://www.jsdelivr.com), a public network that serves the npm package `oak-format`. It keeps them in your computer, outside of the vault, and from then on it works offline.
+
+- jsDelivr sees your IP address, like any site that you visit. Your notes and your diagrams never leave your computer.
+- Each file is checked with its SHA-256 and is read as data, never as code.
+- Without a connection the diagrams are drawn too, with a generic icon until the icons come.
 
 ## Use it
 
