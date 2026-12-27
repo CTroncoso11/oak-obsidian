@@ -1,0 +1,71 @@
+architecture right format 3
+title "Black Friday, minute by minute"
+lead "Visits go up, the main database gives out, and the person on call moves the traffic to the replica."
+legend off
+
+color alarm "#b4232f"
+color rose "#fdeaea"
+color calm "#2f7d4f"
+color mint "#e4f3e9"
+color ink "#5c534b"
+
+style node [radius: 12, shadow: soft]
+style .live [stroke: calm, weight: 2]
+style .standby [line: dashed, stroke: gray, opacity: 0.65, shadow: none]
+style .traffic [color: ink, weight: 2.5, headSize: 1.2]
+style .spare [color: gray, line: dashed]
+
+motion ring 800ms
+  at 0% [shadowColor: alarm, shadowX: 0, shadowY: 0, shadowBlur: 0, shadowOpacity: 0.9]
+  at 100% [shadowColor: alarm, shadowX: 0, shadowY: 0, shadowBlur: 40, shadowOpacity: 0, ease: out]
+motion shake 400ms
+  at 0% [x: 0, rotate: 0]
+  at 20% [x: -5, rotate: -1]
+  at 40% [x: 5, rotate: 1]
+  at 60% [x: -4, rotate: -0.6]
+  at 80% [x: 3, rotate: 0.4]
+  at 100% [x: 0, rotate: 0]
+
+packet visit [color: ink, size: 10, trail]
+packet error "500" [color: alarm, shape: pill, size: 18]
+packet page [icon: bell, color: alarm, size: 26]
+packet promote "Promote" [color: calm, shape: pill, size: 18]
+
+shop "Web shop" [tech: nextjs, meter: visits, meterAs: line, value: 180, warn: 700, crit: 900] @ 0,0
+api "Orders API" [tech: nestjs, meter: latency, meterAs: dial, value: 38, warn: 300, crit: 800, unit: ms] @ 300,0
+main "Main database" [tech: postgres, meter: cpu, value: 22, warn: 70, crit: 85, unit: "%", class: live] @ 610,0
+replica "Replica" [tech: postgres, meter: load, value: 3, warn: 70, crit: 85, unit: "%", class: standby] @ 610,210
+person "On call" [icon: user, stereotype: "Ana, tonight"] @ 930,120
+
+shop -> api : HTTPS [class: traffic]
+api -> main : SQL [class: traffic]
+api -> replica [class: spare]
+main -> person : pages [class: spare]
+person -> replica : promotes [class: spare]
+
+animate scene loop
+  step : "20:00 · A quiet evening" hold 2600ms
+    send visit shop -> api -> main [count: 5, every: 300ms, over: 1600ms]
+  step : "21:00 · The sale starts" hold 3400ms
+    set shop [visits: 960, over: 3s]
+    set api [latency: 460, over: 3s]
+    set main [cpu: 88, over: 3s]
+    send visit shop -> api -> main [count: 12, every: 180ms, over: 1300ms]
+  step : "21:04 · The main database gives out" hold 2600ms
+    set main [cpu: 100, fill: rose, stroke: alarm, over: 300ms]
+      play ring on main [times: 4]
+      play shake on main [times: 2]
+      send error main -> api -> shop [over: 1600ms]
+    set api [latency: 940, over: 1s]
+    send page main -> person [over: 1300ms]
+      play ring on person [times: 2]
+  step : "21:06 · Ana promotes the replica" hold 2600ms
+    send promote person -> replica [over: 1100ms]
+      set replica [opacity: 1, fill: mint, stroke: calm, line: solid, over: 500ms, ease: out]
+      set api -> replica [color: calm, weight: 3.5, line: solid, over: 500ms]
+      set main [opacity: 0.4, over: 500ms]
+      set api -> main [opacity: 0.2, over: 500ms]
+  step : "21:07 · The shop sells again" hold 4s
+    set api [latency: 52, over: 2s]
+    set replica [load: 48, over: 2s]
+    send visit shop -> api -> replica [count: 12, every: 220ms, over: 1500ms]

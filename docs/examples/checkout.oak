@@ -1,0 +1,92 @@
+architecture right format 3
+title "Four purchases, four answers"
+legend off
+
+color brand "#c33c00"
+color ready "#2f7d4f"
+color mint "#e4f3e9"
+color rose "#fbe3e6"
+
+style node [radius: 12, shadow: soft]
+
+motion hit 400ms
+  at 0% [x: 0, rotate: 0]
+  at 25% [x: -4, rotate: -1]
+  at 75% [x: 4, rotate: 1]
+  at 100% [x: 0, rotate: 0]
+motion confetti 700ms [burst: 14]
+
+body order json [type: "application/json", title: "POST /orders"] """
+{
+  "id": 1042,
+  "lines": [
+    { "product": "Sneakers", "total": 90 },
+    { "product": "T-shirt", "total": 25 }
+  ],
+  "currency": "EUR"
+}
+"""
+
+packet order "POST /orders" [color: brand, shape: pill, size: 18, open: arrive, body: order]
+  id: 1042
+  product: "Sneakers"
+  total: 90
+  card: "•••" [private]
+packet charge "Charge" [color: brand, shape: pill, size: 18]
+packet save "Save" [color: brand, shape: pill, size: 18]
+packet reserve "Reserve" [color: brand, shape: pill, size: 18]
+packet r201 "201" [color: green, shape: pill, size: 18]
+packet r402 "402" [color: red, shape: pill, size: 18]
+packet r409 "409" [color: amber, shape: pill, size: 18]
+packet r503 "503" [color: red, shape: pill, size: 18]
+
+client "Client" [tech: mobile]
+api "Orders API" [tech: nestjs]
+  endpoint new POST /orders [status: 201, body: order]
+  endpoint see GET /orders/:id [status: 200]
+bank "Bank" [icon: lock, stereotype: "external"]
+db "Orders" [tech: postgres]
+stock "Stock" [tech: redis]
+client -> api : POST /orders [body: order, latency: 30ms]
+api -> bank : charge [latency: 90ms]
+api -> db : save [latency: 60ms]
+api -> stock : reserve [latency: 5ms]
+
+scenario normal "Normal order" [expect: 201]
+  data card: good, stock: 3, database: up
+  step : "The client buys a pair of sneakers" hold 1200ms
+    send order client -> api [over: 900ms]
+      play hit on api
+  step : "The bank says yes, and the order is saved" hold 2600ms
+    send charge api -> bank [over: 700ms]
+    send save api -> db [over: 700ms]
+    send reserve api -> stock [over: 700ms]
+    send r201 api -> client [over: 700ms, delay: 1400ms]
+      set client [fill: mint, stroke: ready, weight: 2.5, over: 300ms]
+      play confetti on client
+
+scenario refused "Card without funds" [expect: 402]
+  data card: bad, stock: 3, database: up
+  step : "The bank refuses the card" hold 2400ms
+    send order client -> api [over: 600ms]
+      send charge api -> bank [over: 600ms]
+        play hit on bank [times: 2]
+        set bank [fill: rose, stroke: red, weight: 2.5, over: 300ms]
+    send r402 api -> client [over: 600ms, delay: 1400ms]
+
+scenario empty "Out of stock" [expect: 409]
+  data card: good, stock: 0, database: up
+  step : "There are no sneakers left" hold 2400ms
+    send order client -> api [over: 600ms]
+      send reserve api -> stock [over: 600ms]
+        set stock [fill: "#fff3d6", stroke: amber, weight: 2.5, over: 300ms]
+    send r409 api -> client [over: 600ms, delay: 1400ms]
+
+scenario outage "Database is down" [expect: 503]
+  data card: good, stock: 3, database: down
+  step : "The database does not answer" hold 2600ms
+    send order client -> api [over: 600ms]
+      send save api -> db [over: 600ms]
+        set db [fill: rose, stroke: red, weight: 2.5, over: 300ms]
+        play hit on db [times: 2]
+    send r503 api -> client [over: 600ms, delay: 1400ms]

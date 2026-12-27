@@ -1,0 +1,38 @@
+architecture right format 3
+title "Where it feels slow"
+style node [radius: 12, shadow: soft]
+
+shop "Web shop" [tech: react]
+api "Orders API" [tech: nestjs]
+bank "Bank" [icon: lock]
+search "Search" [tech: elasticsearch]
+db "Orders" [tech: postgres]
+cache "Stock" [tech: redis]
+shop -> api
+shop -> search
+api -> bank
+api -> db
+api -> cache
+
+dataset day "One day"
+  columns id number, service text, hour number, latency number
+  row 1, shop, 9, 240
+  row 2, api, 9, 180
+  row 3, bank, 9, 110
+  row 4, db, 9, 30
+  row 5, search, 9, 90
+  row 6, cache, 9, 5
+  row 7, shop, 13, 780
+  row 8, api, 13, 720
+  row 9, bank, 13, 650
+  row 10, db, 13, 210
+  row 11, search, 13, 340
+  row 12, cache, 13, 12
+  row 13, shop, 18, 420
+  row 14, api, 18, 365
+  row 15, bank, 18, 250
+  row 16, db, 18, 48
+  row 17, search, 18, 160
+  row 18, cache, 18, 8
+
+heat latency [data: day, on: service, time: hour, max: 900]

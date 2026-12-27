@@ -2,15 +2,9 @@
 
 Write a diagram as text and see it drawn, and moving, in your notes.
 
-![An order travels from the shop to the API and to the database, and the shop gets its answer](docs/order.svg)
+![The visits of a shop go up, its database gives out, the person on call gets the alarm and moves the traffic to the replica](docs/examples/black-friday.svg)
 
-## Network use
-
-The first time, the plugin downloads its icons in the background: about 5 MB from [jsDelivr](https://www.jsdelivr.com), a public network that serves the npm package `oak-format`. It keeps them in your computer, outside of the vault, and from then on it works offline.
-
-- jsDelivr sees your IP address, like any site that you visit. Your notes and your diagrams never leave your computer.
-- Each file is checked with its SHA-256 and is read as data, never as code.
-- Without a connection the diagrams are drawn too, with a generic icon until the icons come.
+It is all text: [see how it is written](docs/examples/black-friday.oak). The meters, the alarm and the packets are part of the language.
 
 ## Use it
 
@@ -41,63 +35,75 @@ page: plan
 
 The language: https://openarchkit.dev/docs/
 
-## Animations
+## What you can draw
 
-Add an `animate` block, and the diagram gets a play button. This one is the picture above:
+Each picture is one `.oak` file. Copy its text into an `oak` block, or put the file in your vault.
+
+### Data that changes
+
+An order arrives: the message opens, the table gets a row, and the charts and the counter follow. Below, how long each call takes. [Text](docs/examples/live-order.oak)
+
+![An order enters the API and is saved, and the table, two charts and a counter change](docs/examples/live-order.svg)
+
+### Scenarios to play
+
+Each case gets its own button: a normal order, a card without funds, no stock, a database that is down. [Text](docs/examples/checkout.oak)
+
+![A note with the buttons of four scenarios, while one of them plays](screenshots/desktop-3.png)
+
+### Conversations, with what each message carries
+
+Open a message to read its JSON, its SQL or its XML. [Text](docs/examples/payment.oak)
+
+![A sequence diagram in which an order, a charge and a receipt travel between a client, an API, a database and a bank](docs/examples/payment.svg)
+
+### Events and their readers
+
+A topic with three partitions, and a group that stops, stays behind and catches up. [Text](docs/examples/events.oak)
+
+![Events enter three partitions while two groups read them](docs/examples/events.svg)
+
+### Where things go, and where it hurts
+
+The money of a shop as a Sankey diagram ([text](docs/examples/money.oak)), and a map coloured by the latency of each service ([text](docs/examples/slow.oak)).
+
+![Money flows from ads, search and mail to paid, pending and refused](docs/examples/money.svg)
+
+![An architecture in which the slowest services have the strongest colour](docs/examples/slow.svg)
+
+There is also flow, class, state, entity relationship, Gantt, mind map, Git graph, chart and wireframe.
+
+## Make it move
+
+Add an `animate` block, and the diagram gets a play button:
 
 ````markdown
 ```oak
 architecture right format 3
-packet order "Order" [shape: pill, size: 20]
-packet ok "Paid" [color: green, shape: pill, size: 20]
-shop "Web shop" [tech: react]
-api "Orders API" [tech: nestjs]
-db "Orders" [tech: postgres]
+packet order "Order" [shape: pill, size: 18]
+shop "Web shop" [tech: nextjs]
+api "Orders API" [tech: nestjs, meter: latency, meterAs: dial, value: 40, warn: 300, crit: 800, unit: ms]
+db "Orders" [tech: postgres, meter: cpu, value: 20, warn: 70, crit: 85, unit: "%"]
 shop -> api
 api -> db
 
-animate scene
-  step : "The client buys" hold 3s
-    send order shop -> api [over: 1500ms]
-  step : "The API saves the order" hold 3s
-    send order api -> db [over: 1500ms]
-      set db [fill: green, over: 500ms]
-  step : "The shop says that it is paid" hold 3s
-    send ok api -> shop [over: 1500ms]
+animate scene loop
+  step : "The sale starts" hold 3s
+    send order shop -> api -> db [count: 6, every: 300ms]
+    set api [latency: 620, over: 3s]
+    set db [cpu: 92, over: 3s]
 ```
 ````
 
-`animate build` and `animate walkthrough` show the pieces one by one, without writing each step. More in [Animation](https://openarchkit.dev/docs/animation/) and [Scenes](https://openarchkit.dev/docs/scenes/).
+Learn more: [Animation](https://openarchkit.dev/docs/animation/), [Scenes](https://openarchkit.dev/docs/scenes/), [Interaction](https://openarchkit.dev/docs/interaction/).
 
-## Scenarios
+## Network use
 
-A scenario is a case that a person can play: what happens when all is well, and what happens when something fails. Each one gets its own button:
+The first time, the plugin downloads its icons in the background: about 5 MB from [jsDelivr](https://www.jsdelivr.com), a public network that serves the npm package `oak-format`. It keeps them in your computer, outside of the vault, and from then on it works offline.
 
-````markdown
-```oak
-architecture right format 3
-packet order "POST /orders" [shape: pill, size: 20]
-packet ok "201" [color: green]
-packet down "503" [color: red]
-client "Client" [tech: react]
-api "API" [tech: nestjs]
-client -> api
-
-scenario normal "Normal order" [expect: 201]
-  step : "The API takes the order"
-    send order client -> api
-      send ok api -> client
-
-scenario outage "Database is down" [expect: 503]
-  step : "The API answers with an error"
-    send order client -> api
-      send down api -> client
-```
-````
-
-![A note with the buttons of its scenarios, while one of them plays](screenshots/desktop-4.png)
-
-A piece can also answer to a touch, and an arrow can open the message that it carries: see [Interaction](https://openarchkit.dev/docs/interaction/).
+- jsDelivr sees your IP address, like any site that you visit. Your notes and your diagrams never leave your computer.
+- Each file is checked with its SHA-256 and is read as data, never as code.
+- Without a connection the diagrams are drawn too, with a generic icon until the icons come.
 
 ## Build
 

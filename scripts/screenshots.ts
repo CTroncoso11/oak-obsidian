@@ -1,161 +1,41 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { validate } from 'oak-format';
 import { openObsidian } from '../test/obsidian.ts';
 
 /** `npm run screenshots`: the pictures of the store, from a vault of example. */
 const OUT = 'screenshots';
+const PLAY = 'button[aria-label^="Play"]:visible, button[title^="Play"]:visible';
 
-const SHOP = `architecture right
-web "Web shop" [tech: react]
-app "Mobile app" [icon: "si:flutter"]
-zone cloud "Cloud" [kind: gcp]
-  api "Orders API" [tech: nestjs]
-  queue "Events" [tech: kafka]
-  mail "Mailer" [tech: nodejs]
-  db "Orders" [tech: postgres]
-  cache "Stock" [tech: redis]
-web -> api : orders
-app -> api : orders
-api -> db : SQL
-api -> cache : stock
-api -> queue : order paid
-queue -> mail
-`;
-const CHECKOUT = `sequence
-actor ana "Ana"
-participant web "Web shop"
-participant api "Orders API"
-participant bank "Bank"
-ana -> web : Pay
-web -> api : POST /orders
-api -> bank : Charge 46 USD
-alt "Card accepted"
-  bank --> api : OK
-  api --> web : 201 Created
-else "No funds"
-  bank --> api : Declined
-  api --> web : 402
-end
-web --> ana : Result
-`;
-const CHECKOUT_SMALL = `sequence
-actor ana "Ana"
-participant api "Shop"
-participant bank "Bank"
-ana -> api : Pay
-api -> bank : Charge
-bank --> api : OK
-api --> ana : Receipt
-`;
-const DATA = `er
-entity users "Users"
-  id uuid [pk]
-  email text
-  created_at timestamp
-entity orders "Orders"
-  id uuid [pk]
-  user_id uuid [fk]
-  total decimal
-  state text
-entity lines "Order lines"
-  id uuid [pk]
-  order_id uuid [fk]
-  product text
-  amount int
-users ||..o{ orders
-orders ||..|{ lines
-`;
-const SCENARIO = `architecture right format 3
-packet order "POST /orders" [shape: pill, size: 20]
-packet ok "201" [color: green]
-packet down "503" [color: red]
-client "Client" [tech: react]
-api "API" [tech: nestjs]
-db "Orders" [tech: postgres]
-client -> api
+const example = (name: string): Promise<string> => readFile(join('docs/examples', `${name}.oak`), 'utf8');
+const [BLACK_FRIDAY, LIVE_ORDER, CHECKOUT, PAYMENT, MONEY, EVENTS, SLOW] = await Promise.all(['black-friday', 'live-order', 'checkout', 'payment', 'money', 'events', 'slow'].map(example));
+const PHONE = `architecture down format 3
+legend off
+style node [radius: 12, shadow: soft]
+packet order "Order" [shape: pill, size: 18]
+shop "Web shop" [tech: nextjs, meter: visits, meterAs: line, value: 180, warn: 700, crit: 900]
+api "Orders API" [tech: nestjs, meter: latency, meterAs: dial, value: 40, warn: 300, crit: 800, unit: ms]
+db "Orders" [tech: postgres, meter: cpu, value: 20, warn: 70, crit: 85, unit: "%"]
+shop -> api
 api -> db
 
-scenario normal "Normal order" [expect: 201]
-  data stock: 3, database: up
-  step : "The client buys a pair of shoes" hold 9s
-    send order client -> api [over: 2s]
-      send order api -> db [over: 2s]
-        send ok api -> client [over: 2s]
-
-scenario outage "Database is down" [expect: 503]
-  data stock: 3, database: down
-  step : "The API answers with an error" hold 2s
-    send order client -> api
-      send down api -> client
+animate scene loop
+  step : "The sale starts" hold 4s
+    send order shop -> api -> db [count: 6, every: 700ms, over: 2s]
+    set shop [visits: 860, over: 3s]
+    set api [latency: 460, over: 3s]
+    set db [cpu: 92, over: 3s]
 `;
-const PLAN = `gantt
-section "Design"
-  research "Research" [start: 2027-01-04, duration: 1w]
-  screens "Screens" [after: research, duration: 2w]
-section "Build"
-  api "API" [after: research, duration: 3w]
-  web "Web" [after: screens, duration: 2w]
-section "Launch"
-  beta "Beta" [after: web, duration: 1w]
-`;
-const DECISION = `flow down
-start
-check "Check the stock"
-decision enough "Enough?"
-pack "Pack the order"
-wait "Tell the client"
-start -> check
-check -> enough
-enough -> pack : yes
-enough -> wait : no
-`.replace('flow down', 'flow down\nlegend off');
-const LIFE = `state down
-start
-state new "New"
-state paid "Paid"
-state sent "Sent"
-end done
-start -> new
-new -> paid : card accepted
-paid -> sent : parcel left
-sent -> done : delivered
-`;
-const SMALL_SHOP = `architecture down
-web "Web shop" [tech: react]
-api "Orders API" [tech: nestjs]
-db "Orders" [tech: postgres]
-cache "Stock" [tech: redis]
-web -> api : orders
-api -> db : SQL
-api -> cache : stock
-`;
-const SALES = `chart bar
-unit "k"
-categories Jan, Feb, Mar, Apr
-series Web 12, 19, 24, 31
-series App 5, 9, 16, 22
-`;
-const indented = (text: string): string => text.trimEnd().split('\n').map((line) => (line ? `  ${line}` : line)).join('\n');
-const PAGES = `pages "Web shop"\n\npage map "Map"\n${indented(SHOP)}\n\npage data "Data"\n${indented(DATA)}\n`;
-
-for (const [name, text] of Object.entries({ SHOP, CHECKOUT, CHECKOUT_SMALL, DATA, SCENARIO, PLAN, DECISION, LIFE, SMALL_SHOP, SALES, PAGES })) {
-  const problems = await validate(text, { lang: 'en' });
-  if (problems.length > 0) throw new Error(`${name}: ${JSON.stringify(problems)}`);
-}
-const block = (text: string): string => `\`\`\`oak\n${text}\`\`\`\n`;
+const block = (text = ''): string => `\`\`\`oak\n${text}\`\`\`\n`;
 
 const files = {
-  'Architecture.md': `The shop has two clients and one API. Everything behind it runs in the cloud.\n\n${block(SHOP)}\n## Decisions\n\n- Orders live in **Postgres**. Stock lives in **Redis**.\n- Mail goes out after the payment, never before.\n`,
-  'Checkout.md': `What happens when Ana pays, with a good card and with a bad one.\n\n${block(CHECKOUT)}`,
-  'Outage drill.md': `Press a scenario to play it. The packets show what each service answers.\n\n${block(SCENARIO)}\n## What we learned\n\n- The API must answer **503** in less than one second.\n- The client keeps the cart when the order fails.\n`,
-  'Roadmap.md': `## Plan for the launch\n\n${block(PLAN)}\n## Life of an order\n\n${block(LIFE.replace('down', 'right'))}`,
-  'Web shop.oak': PAGES,
-  'Payments.md': `The card is charged once.\n\n${block(CHECKOUT_SMALL)}\n- Keep the receipt.\n- Never store the card.\n`,
-  'Services.md': `One API and two stores.\n\n${block(SMALL_SHOP)}`,
-  'Packing.md': `Check the stock first.\n\n${block(DECISION)}`,
-  'Sales.md': `Orders of each month, in thousands.\n\n${block(SALES)}\n- [x] Open the mobile app\n- [ ] Reach 60k in May\n- [ ] Write the report\n`,
-  'Order life.oak': LIFE,
+  'Incident 12.md': `What happened on the night of the sale, and who fixed it.\n\n${block(BLACK_FRIDAY)}\n## What we learned\n\n- The replica took all the traffic in **three minutes**.\n- The alarm must ring at 85 % of CPU, not at 100 %.\n`,
+  'Live order.oak': LIVE_ORDER ?? '',
+  'Checkout.md': `Press a case to play it. The packets show what each service answers.\n\n${block(CHECKOUT)}\n## Rules\n\n- The client keeps the cart when the order fails.\n- The API answers **503** in less than one second.\n`,
+  'Payment.md': `The card is charged once. Open a message to read it.\n\n${block(PAYMENT)}`,
+  'Money.md': `Where the sales of the month come from, and how they end.\n\n${block(MONEY)}\n- [x] Open the mobile app\n- [ ] Fewer refused cards\n`,
+  'Events.md': `Reports stops, stays behind and catches up.\n\n${block(EVENTS)}\n- Same client, same partition.\n`,
+  'Sale.md': `The night of the sale.\n\n${block(PHONE)}`,
+  'Slow.md': `The latency of each service at 18:00.\n\n${block(SLOW)}\n- [ ] Ask the bank for a faster API\n`,
 };
 
 const only = process.argv.slice(2);
@@ -175,9 +55,11 @@ interface Shot {
   before?: string;
   /** What a person clicks; the picture is of a moment later. */
   press?: string;
+  /** How long to wait after that, in ms. */
+  wait?: number;
 }
 
-async function take({ name, file, theme, mode = 'preview', before, press }: Shot): Promise<void> {
+async function take({ name, file, theme, mode = 'preview', before, press, wait = 1300 }: Shot): Promise<void> {
   if (only.length > 0 && !only.includes(name)) return;
   await run(`app.changeTheme('${theme}')`);
   const type = file.endsWith('.oak') ? 'oak-diagram' : 'markdown';
@@ -185,9 +67,10 @@ async function take({ name, file, theme, mode = 'preview', before, press }: Shot
   await run(`await app.workspace.getLeaf(false).setViewState({ type: '${type}', state: ${JSON.stringify(state)}, active: true })`);
   await page.waitForTimeout(1300);
   if (before) await run(before);
-  if (press) await page.locator(press).first().click();
+  if (press) await page.locator(press).first().click({ timeout: 5000 });
   await page.mouse.move(700, 5);
-  await page.waitForTimeout(press ? 1300 : before ? 900 : 200);
+  await run(`let at = document.activeElement; while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement; at?.blur();`);
+  await page.waitForTimeout(press ? wait : before ? 900 : 200);
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
   await writeFile(join(OUT, `${name}.png`), Buffer.from(data, 'base64'));
   console.log(name);
@@ -195,25 +78,26 @@ async function take({ name, file, theme, mode = 'preview', before, press }: Shot
 
 try {
   await size(1440, 900, 2);
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   await page.evaluate(`localStorage.setItem('language', 'en')`);
   await page.reload();
   await ready();
   await run(`app.vault.setConfig('readableLineLength', false)`);
-  await take({ name: 'desktop-1', file: 'Architecture.md', theme: 'moonstone', mode: 'source' });
-  await take({ name: 'desktop-2', file: 'Web shop.oak', theme: 'obsidian', before: `app.workspace.leftSplit.collapse()` });
+  await take({ name: 'desktop-1', file: 'Incident 12.md', theme: 'moonstone', press: PLAY, wait: 7300 });
+  await take({ name: 'desktop-2', file: 'Live order.oak', theme: 'obsidian', before: `app.workspace.leftSplit.collapse()`, press: PLAY, wait: 1700 });
   await run(`app.workspace.leftSplit.expand()`);
-  await take({ name: 'desktop-3', file: 'Checkout.md', theme: 'moonstone' });
-  await take({ name: 'desktop-4', file: 'Outage drill.md', theme: 'obsidian', press: '.oak-play-tab:visible' });
-  await take({ name: 'desktop-5', file: 'Roadmap.md', theme: 'moonstone' });
+  await take({ name: 'desktop-3', file: 'Checkout.md', theme: 'obsidian', press: '.oak-play-tab:visible', wait: 2900 });
+  await take({ name: 'desktop-4', file: 'Payment.md', theme: 'moonstone', press: PLAY, wait: 700 });
+  await take({ name: 'desktop-5', file: 'Money.md', theme: 'moonstone' });
 
   await size(390, 844, 3);
   await app.toPhone();
   await page.waitForTimeout(800);
-  await take({ name: 'mobile-1', file: 'Services.md', theme: 'moonstone' });
-  await take({ name: 'mobile-2', file: 'Payments.md', theme: 'obsidian' });
-  await take({ name: 'mobile-3', file: 'Packing.md', theme: 'moonstone' });
-  await take({ name: 'mobile-4', file: 'Order life.oak', theme: 'obsidian' });
-  await take({ name: 'mobile-5', file: 'Sales.md', theme: 'moonstone' });
+  await take({ name: 'mobile-1', file: 'Payment.md', theme: 'moonstone', press: PLAY, wait: 700 });
+  await take({ name: 'mobile-2', file: 'Events.md', theme: 'obsidian', press: PLAY, wait: 6500 });
+  await take({ name: 'mobile-3', file: 'Money.md', theme: 'moonstone' });
+  await take({ name: 'mobile-4', file: 'Sale.md', theme: 'obsidian', press: PLAY, wait: 3000 });
+  await take({ name: 'mobile-5', file: 'Slow.md', theme: 'moonstone' });
 } finally {
   await app.close();
 }

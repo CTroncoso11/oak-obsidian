@@ -1,0 +1,26 @@
+sankey right format 3
+unit "€"
+ads "Ads"
+search "Search"
+mail "Newsletter"
+web "Web shop"
+app "Mobile app"
+card "Card"
+transfer "Transfer"
+paid "Paid" [color: green]
+pending "Pending" [color: amber]
+refused "Refused" [color: red]
+ads -> web : 210000
+ads -> app : 90000
+search -> web : 320000
+search -> app : 110000
+mail -> app : 150000
+web -> card : 390000
+web -> transfer : 140000
+app -> card : 290000
+app -> transfer : 60000
+card -> paid : 590000
+card -> refused : 90000
+transfer -> paid : 120000
+transfer -> pending : 55000
+transfer -> refused : 25000

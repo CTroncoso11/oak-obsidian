@@ -1,0 +1,70 @@
+architecture right format 3
+title "One order, seen in the data"
+lead "The order enters the API and is saved. The table, the chart and the counter change with it."
+legend off
+
+dataset orders "Orders of today"
+  columns id number, product text, city text, state text, total number
+  row 1001, Sneakers, Lisbon, paid, 90
+  row 1002, T-shirt, Porto, paid, 25
+  row 1003, Backpack, Lisbon, refused, 60
+  row 1004, T-shirt, Lisbon, pending, 25
+  row 1005, Sneakers, Faro, paid, 90
+
+color brand "#c33c00"
+color ready "#2f7d4f"
+color mint "#e4f3e9"
+
+style node [radius: 12, shadow: soft]
+style .store [stroke: brand, weight: 2]
+
+body purchase json [type: "application/json", title: "POST /orders"] """
+{
+  "id": 1006,
+  "product": "Sneakers",
+  "total": 90,
+  "token": "•••"
+}
+"""
+
+packet purchase "Order" [color: brand, shape: pill, size: 18, open: arrive, headers, body: purchase]
+  id: 1006
+  product: "Sneakers"
+  total: 90
+  token: "tok_9f2" [private]
+packet saved "Saved" [color: ready, shape: pill, size: 18]
+
+motion beat 500ms
+  at 0% [scale: 1]
+  at 50% [scale: 1.06, ease: out]
+  at 100% [scale: 1]
+
+client "Client" [tech: mobile]
+api "Orders API" [tech: nestjs]
+  endpoint list GET /orders [status: 200]
+  endpoint new POST /orders [status: 201, body: purchase, note: "Makes an order"]
+db "Orders" [tech: postgres, class: store, table: orders, show: [id, product, state, total], rows: 5]
+
+client -> api.new : POST [body: purchase, latency: 40ms]
+api.new -> db : INSERT [latency: 120ms]
+
+shape sales chart "Sales by product" [chart: stacked, data: orders, by: product, sum: total, split: state, width: 400, height: 240] @ 0,240
+shape cities chart "Sales by city" [chart: bar, data: orders, by: city, sum: total, width: 400, height: 240] @ 430,240
+shape count text "5 orders" [color: green, fill, fontSize: 18] @ 870,250
+
+trace "POST /orders" [limit: 250ms]
+  client -> api.new
+    api.new -> db
+
+animate scene loop
+  step : "A new order arrives" hold 1200ms
+    send purchase client -> api.new [over: 1s]
+      play beat on api
+      send purchase api.new -> db [over: 900ms]
+        insert orders 1006, Sneakers, Lisbon, paid, 90
+        count count 5 -> 6 [after: " orders", with: wheel, over: 600ms]
+  step : "The bank confirms order 1004" hold 1800ms
+    update orders 1004 [state: paid]
+    select orders [state: paid]
+    send saved db -> api.new [over: 800ms]
+      set db [fill: mint, over: 400ms]

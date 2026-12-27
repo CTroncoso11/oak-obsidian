@@ -1,0 +1,87 @@
+sequence format 3
+legend off
+
+color ready "#2f7d4f"
+color mint "#e4f3e9"
+color brand "#c33c00"
+
+motion beat 500ms
+  at 0% [scale: 1]
+  at 40% [scale: 1.08, ease: back]
+  at 100% [scale: 1, ease: out]
+
+packet order "Order" [color: brand, shape: pill, size: 18, trail]
+packet sql [color: gray, size: 12]
+packet charge "Charge" [color: brand, shape: pill, size: 18]
+packet receipt "Paid" [color: ready, shape: pill, size: 18]
+
+actor client "Client"
+service api "Orders API"
+database db "Orders"
+external bank "Bank"
+
+client -> api : POST /orders [body: order, activate]
+api -> db : INSERT [body: save]
+api -> api : checks the total
+note over api, bank : The charge travels as XML
+alt "card with funds"
+  api -> bank : POST /charges [body: charge, activate]
+  bank --> api : 200 [body: approved, deactivate]
+  api -> db : UPDATE [body: mark]
+  api --> client : 201 [body: made, deactivate]
+else "no funds"
+  bank --> api : 402 [body: refused, status: risk]
+end
+
+body order json [type: "application/json", title: "Order"] """
+{
+  "id": 1042,
+  "lines": [
+    { "product": "Sneakers", "total": 90 },
+    { "product": "T-shirt", "total": 25 }
+  ],
+  "total": 115,
+  "currency": "EUR",
+  "token": "tok_9f2"
+}
+"""
+body save sql """
+INSERT INTO orders (id, product, total, state)
+VALUES (1042, 'Sneakers', 115, 'pending')
+"""
+body charge xml [type: "application/xml"] """
+<?xml version="1.0" encoding="UTF-8"?>
+<charge>
+  <order>1042</order>
+  <amount currency="EUR">115</amount>
+</charge>
+"""
+body approved xml """
+<answer>
+  <authorization>A-7781</authorization>
+  <state>approved</state>
+</answer>
+"""
+body mark sql """
+UPDATE orders SET state = 'paid' WHERE id = 1042
+"""
+body made json """
+{ "id": 1042, "state": "paid" }
+"""
+body refused xml """
+<answer><state>refused</state></answer>
+"""
+
+animate scene loop
+  step : "The client sends the order"
+    send order client -> api [over: 1s]
+      play beat on api
+  step : "The API saves it and asks for the charge"
+    send sql api -> db
+      set db [fill: mint, over: 300ms]
+      send charge api -> bank [over: 1s]
+        play beat on bank
+  step : "The bank says yes, and the client gets a receipt" hold 2400ms
+    send receipt bank -> api [over: 1s]
+      send receipt api -> client [over: 1s]
+        set client [stroke: ready, fill: mint, over: 300ms]
