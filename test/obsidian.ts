@@ -19,7 +19,7 @@ export interface App {
 /** Opens Obsidian with its own profile and a new vault, both in a temporary folder: it does not touch the vaults of the user. */
 export async function openObsidian(files: Readonly<Record<string, string>>, plugin: string): Promise<App> {
   if (!OBSIDIAN) throw new Error('OBSIDIAN_PATH is missing.');
-  const home = await mkdtemp(join(tmpdir(), 'obsidian-oak-'));
+  const home = await mkdtemp(join(tmpdir(), 'oak-obsidian-'));
   const [vault, profile] = [join(home, 'vault'), join(home, 'profile')];
   const config = join(vault, '.obsidian');
   await Promise.all([mkdir(join(config, 'plugins/oak-diagrams'), { recursive: true }), mkdir(profile, { recursive: true })]);

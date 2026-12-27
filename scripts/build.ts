@@ -14,7 +14,7 @@ const [legal = ''] = /^\/\*![\s\S]*?\*\//.exec(await readFile(join(OAK, 'embedde
 if (!legal.includes('EPL-2.0')) throw new Error('The notice of oak-format has changed.');
 
 /** Obsidian installs only this file, so it says where the other notices are. */
-const banner = legal.replace('see THIRD_PARTY.md', 'see THIRD_PARTY.md in https://github.com/CTroncoso11/obsidian-oak/releases');
+const banner = legal.replace('see THIRD_PARTY.md', 'see THIRD_PARTY.md in https://github.com/CTroncoso11/oak-obsidian/releases');
 
 const build = await rolldown({
   input: join(ROOT, 'src/main.ts'),
