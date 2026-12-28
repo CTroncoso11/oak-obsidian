@@ -15,6 +15,9 @@ export function readBlock(text: string): BlockSource {
   return page === undefined ? { text } : { file, page };
 }
 
+/** The language, and neither a file to show nor a diagram in JSON. */
+export const isOakText = (text: string): boolean => !text.trimStart().startsWith('{') && 'text' in readBlock(text);
+
 export interface OakPage {
   id: string;
   name: string;

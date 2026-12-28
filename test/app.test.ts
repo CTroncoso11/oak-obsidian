@@ -89,6 +89,89 @@ describe.skipIf(!OBSIDIAN)('in Obsidian', () => {
     expect(await read('edit.oak')).toBe(SHOP.replace('y "Two"\r\n', 'y "Two"\r\n  z "Three"\r\n'));
   });
 
+  /** Obsidian speaks the language of the computer. */
+  const CREATE = /(Create|Crear) c/;
+  const list = '.oak-diagrams-hints li, .suggestion-container .oak-diagrams-hint';
+  const listed = (label: string): Promise<void> => app.page.locator(list, { hasText: label }).first().waitFor({ timeout: 5000 }).then(() => app.page.waitForTimeout(150));
+  const noList = async (): Promise<void> => {
+    await app.page.waitForTimeout(500);
+    expect(await app.page.locator(list).count()).toBe(0);
+  };
+  const type = (text: string): Promise<void> => app.page.keyboard.type(text, { delay: 25 });
+  const openCode = async (path: string, text: string): Promise<void> => {
+    await write(path, text);
+    await run(`await app.workspace.getLeaf(false).setViewState({ type: 'oak-diagram', state: { file: '${path}', showsText: true }, active: true })`);
+    await app.page.locator('.oak-diagrams-text .cm-line').last().click();
+    await app.page.keyboard.press('Control+End');
+  };
+  const fileText = (): Promise<unknown> => run(`return app.workspace.activeLeaf.view.getViewData()`);
+  const noteText = (): Promise<unknown> => run(`return app.workspace.activeLeaf.view.editor.getValue()`);
+
+  test('the text of a file has colours, and the list completes a key and its value', async () => {
+    await openCode('code.oak', 'flow\na "A" ');
+    expect(await app.page.locator('.oak-diagrams-text .oak-diagrams-keyword').first().textContent()).toBe('flow');
+    await type('[te');
+    await listed('tech');
+    await app.page.keyboard.press('Enter');
+    await listed('react');
+    await type('rea');
+    await listed('react');
+    await app.page.keyboard.press('Tab');
+    expect(await fileText()).toBe('flow\na "A" [tech: react]');
+  });
+
+  test('Enter makes a line where nothing must follow', async () => {
+    await openCode('lines.oak', 'flow\na "A"');
+    await noList();
+    await app.page.keyboard.press('Enter');
+    await type('b "B"');
+    await noList();
+    await app.page.keyboard.press('Enter');
+    expect(await fileText()).toBe('flow\na "A"\nb "B"\n');
+  });
+
+  test('a problem of a file is told under the text, and one click puts it right', async () => {
+    await openCode('wrong.oak', 'flow\na "A"\nb "B"\na -> c\n');
+    const bar = app.page.locator('.oak-diagrams-bar');
+    await bar.getByText('"c"').waitFor({ timeout: 5000 });
+    await app.page.locator('.oak-diagrams-text .oak-diagrams-wrong').first().waitFor();
+    await bar.getByRole('button', { name: CREATE }).click();
+    await bar.waitFor({ state: 'hidden', timeout: 5000 });
+    expect(await fileText()).toContain('c "C"');
+    await app.page.keyboard.press('Control+z');
+    expect(await fileText()).toBe('flow\na "A"\nb "B"\na -> c\n');
+  });
+
+  test('a block of a note has the same help, and the rest of the note stays as it is', async () => {
+    const start = '# Tech\n\nte\n\n```oak\nflow\na "A" \n```\n\n```js\nflow\n```\n';
+    await write('help.md', start);
+    await run(`await app.workspace.getLeaf(false).setViewState({ type: 'markdown', state: { file: 'help.md', mode: 'source', source: true }, active: true })`);
+    const caret = (line: number, ch: number): Promise<unknown> => run(`const { editor } = app.workspace.activeLeaf.view; editor.focus(); editor.setCursor({ line: ${line}, ch: ${ch} })`);
+    await app.page.locator('.markdown-source-view:visible .oak-diagrams-keyword', { hasText: 'flow' }).waitFor({ timeout: 5000 });
+    expect(await app.page.locator('.markdown-source-view:visible .oak-diagrams-keyword').count()).toBe(1);
+    await caret(2, 2);
+    await type('c');
+    await noList();
+    await caret(6, 6);
+    await type('[te');
+    await listed('tech');
+    await app.page.keyboard.press('Enter');
+    await listed('react');
+    await type('rea');
+    await listed('react');
+    await app.page.keyboard.press('Enter');
+    expect(await noteText()).toBe(start.replace('te\n', 'tec\n').replace('a "A" ', 'a "A" [tech: react]'));
+    await noList();
+  });
+
+  test('a problem of a block is underlined, and its fix is a click away', async () => {
+    await write('fault.md', 'Text\n\n```oak\nflow\na "A"\na -> c\n```\n\nEnd\n');
+    await run(`await app.workspace.getLeaf(false).setViewState({ type: 'markdown', state: { file: 'fault.md', mode: 'source', source: true }, active: true })`);
+    await app.page.locator('.markdown-source-view:visible .oak-diagrams-wrong').first().hover({ timeout: 6000 });
+    await app.page.getByRole('button', { name: CREATE }).click({ timeout: 5000 });
+    expect(await noteText()).toMatch(/^Text\n\n```oak\nflow\na "A"\nc "C"\na -> c\n```\n\nEnd\n$/);
+  });
+
   test('a change from outside reaches the open file, and to look at a file does not write it', async () => {
     await openFile('shop.oak');
     await seen(/Web.*API/);

@@ -33,6 +33,18 @@ page: plan
 - Ctrl or Cmd with the wheel zooms; drag to move.
 - `![[shop.oak]]` does not draw: Obsidian has no public way for a plugin to do it. Use a block with `file:`.
 
+## Help while you write
+
+In the text of an `.oak` file and in the `oak` blocks of your notes:
+
+- **Colors** for the language, taken from your theme.
+- **Suggestions** as you write: technologies, properties, colors and the names of your diagram. Enter takes one. In an `.oak` file, Tab does too, and Ctrl+Space opens the list.
+- **Problems** underlined on the exact word, with a button that puts them right.
+
+![A note with an oak block in colors, and the list of technologies open](screenshots/code.png)
+
+The rest of your note stays as it is.
+
 The language: https://openarchkit.dev/docs/
 
 ## What you can draw

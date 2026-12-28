@@ -1,6 +1,7 @@
 import { close, loadIconsWith } from 'oak-format/embedded';
 import { Plugin, normalizePath } from 'obsidian';
 import { OakBlock } from './block.ts';
+import { noteCode, NoteSuggestions } from './code/index.ts';
 import { icons } from './icons.ts';
 import { texts } from './texts.ts';
 import { OakView, VIEW_TYPE } from './view.ts';
@@ -16,6 +17,8 @@ export default class OakPlugin extends Plugin {
       context.addChild(block);
       return block.show();
     });
+    this.registerEditorExtension(noteCode);
+    this.registerEditorSuggest(new NoteSuggestions(this.app));
     this.registerView(VIEW_TYPE, (leaf) => new OakView(leaf));
     this.registerExtensions(['oak'], VIEW_TYPE);
     this.addCommand({ id: 'create', name: texts().create, icon: 'workflow', callback: () => this.create() });

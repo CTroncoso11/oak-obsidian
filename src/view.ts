@@ -1,7 +1,9 @@
+import { acceptCompletion } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { Annotation, EditorState } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { TextFileView, debounce, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
+import { fileCode } from './code/index.ts';
 import { Picture } from './picture.ts';
 import { pagesOf } from './source.ts';
 import { texts } from './texts.ts';
@@ -84,7 +86,8 @@ export class OakView extends TextFileView {
       extensions: [
         lineNumbers(),
         history(),
-        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+        fileCode,
+        keymap.of([{ key: 'Tab', run: acceptCompletion }, ...defaultKeymap, ...historyKeymap, indentWithTab]),
         EditorState.tabSize.of(2),
         EditorView.updateListener.of(({ docChanged, transactions }) => {
           if (!docChanged || transactions.some((transaction) => transaction.annotation(fromFile))) return;

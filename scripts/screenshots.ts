@@ -35,6 +35,7 @@ const files = {
   'Money.md': `Where the sales of the month come from, and how they end.\n\n${block(MONEY)}\n- [x] Open the mobile app\n- [ ] Fewer refused cards\n`,
   'Events.md': `Reports stops, stays behind and catches up.\n\n${block(EVENTS)}\n- Same client, same partition.\n`,
   'Sale.md': `The night of the sale.\n\n${block(PHONE)}`,
+  'Draft.md': `The new shop, before we show it to the team.\n\n${block('architecture right\nshop "Web shop" [tech: nextjs]\napi "Orders API" \ndb "Orders" [tech: postgres]\nshop -> api\napi -> db\n')}\n- [ ] Ask for the budget\n`,
   'Slow.md': `The latency of each service at 18:00.\n\n${block(SLOW)}\n- [ ] Ask the bank for a faster API\n`,
 };
 
@@ -53,13 +54,15 @@ interface Shot {
   theme: 'moonstone' | 'obsidian';
   mode?: 'preview' | 'source';
   before?: string;
+  /** What a person writes at the end of a line of a note. */
+  type?: { line: number; text: string };
   /** What a person clicks; the picture is of a moment later. */
   press?: string;
   /** How long to wait after that, in ms. */
   wait?: number;
 }
 
-async function take({ name, file, theme, mode = 'preview', before, press, wait = 1300 }: Shot): Promise<void> {
+async function take({ name, file, theme, mode = 'preview', before, type: written, press, wait = 1300 }: Shot): Promise<void> {
   if (only.length > 0 && !only.includes(name)) return;
   await run(`app.changeTheme('${theme}')`);
   const type = file.endsWith('.oak') ? 'oak-diagram' : 'markdown';
@@ -69,8 +72,13 @@ async function take({ name, file, theme, mode = 'preview', before, press, wait =
   if (before) await run(before);
   if (press) await page.locator(press).first().click({ timeout: 5000 });
   await page.mouse.move(700, 5);
-  await run(`let at = document.activeElement; while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement; at?.blur();`);
-  await page.waitForTimeout(press ? wait : before ? 900 : 200);
+  if (written) {
+    await run(`const { editor } = app.workspace.activeLeaf.view; editor.focus(); editor.setCursor({ line: ${written.line}, ch: editor.getLine(${written.line}).length })`);
+    await page.waitForTimeout(400);
+    await page.keyboard.type(written.text, { delay: 30 });
+  }
+  if (!written) await run(`let at = document.activeElement; while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement; at?.blur();`);
+  await page.waitForTimeout(press ? wait : before || written ? 900 : 200);
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
   await writeFile(join(OUT, `${name}.png`), Buffer.from(data, 'base64'));
   console.log(name);
@@ -89,6 +97,9 @@ try {
   await take({ name: 'desktop-3', file: 'Checkout.md', theme: 'obsidian', press: '.oak-play-tab:visible', wait: 2900 });
   await take({ name: 'desktop-4', file: 'Payment.md', theme: 'moonstone', press: PLAY, wait: 700 });
   await take({ name: 'desktop-5', file: 'Money.md', theme: 'moonstone' });
+
+  await size(1100, 640, 2);
+  await take({ name: 'code', file: 'Draft.md', theme: 'obsidian', mode: 'source', type: { line: 5, text: '[tech: ne' } });
 
   await size(390, 844, 3);
   await app.toPhone();

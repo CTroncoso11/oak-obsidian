@@ -1,7 +1,7 @@
 import { copyFile, cp, mkdir, readFile, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rolldown } from 'rolldown';
+import { rolldown, type Plugin } from 'rolldown';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIST = join(ROOT, 'dist');
@@ -16,9 +16,20 @@ if (!legal.includes('EPL-2.0')) throw new Error('The notice of oak-format has ch
 /** Obsidian installs only this file, so it says where the other notices are. */
 const banner = legal.replace('see THIRD_PARTY.md', 'see THIRD_PARTY.md in https://github.com/CTroncoso11/oak-obsidian/releases');
 
+const PLATFORM = /[\\/]platform[\\/]index\.js$/;
+const ourPlatform: Plugin = {
+  name: 'oak-platform',
+  async resolveId(source, importer) {
+    if (!source.endsWith('platform/index.js')) return null;
+    const found = await this.resolve(source, importer, { skipSelf: true });
+    return found && PLATFORM.test(found.id) ? join(ROOT, 'src/code/platform.ts') : found;
+  },
+};
+
 const build = await rolldown({
   input: join(ROOT, 'src/main.ts'),
   platform: 'browser',
+  plugins: [ourPlatform],
   external: ['obsidian', /^@codemirror\//],
 });
 await build.write({ file: join(DIST, 'main.js'), format: 'cjs', exports: 'default', minify: true, postBanner: banner, codeSplitting: false });
