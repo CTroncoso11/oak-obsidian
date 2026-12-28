@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { suggestionsAt } from '../src/code/asked.ts';
+import { opensAlone, suggestionsAt } from '../src/code/asked.ts';
 import { noteBlocks } from '../src/code/blocks.ts';
 
 const texts = (note: string): string[] => noteBlocks(note).map(({ from, to, text }) => {
@@ -42,5 +42,11 @@ describe('the list opens by itself', () => {
   });
   test('and it opens in an empty line when a person asks for it', () => {
     expect(at('flow\n|', true)?.length).toBeGreaterThan(3);
+  });
+  test('it opens after the two braces of a value, from the engine list', () => {
+    const line = 'architecture right format 4\ntitle "API {{';
+    const found = { from: line.length - 2, to: line.length, prefix: '', items: [{ label: 'version', insert: 'version}}', help: 'a value', picture: { kind: 'glyph' as const, name: 'key' as const } }] };
+    expect(opensAlone(line, line.length, found)).toBe(true);
+    expect(opensAlone('flow\na "A"', 10, found)).toBe(false);
   });
 });

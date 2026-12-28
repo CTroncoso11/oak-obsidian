@@ -9,7 +9,7 @@ import type { CodeBlock } from './blocks.ts';
 export function opensAlone(text: string, at: number, { prefix, items }: Suggestions): boolean {
   if (prefix !== '') return !items.some(({ label }) => label === prefix);
   const line = text.slice(text.lastIndexOf('\n', at - 1) + 1, at);
-  return /[[:,>]\s*$/.test(line);
+  return /(?:[[:,>]|\{\{)\s*$/.test(line);
 }
 
 export function suggestionsAt(block: CodeBlock | undefined, at: number, isAsked: boolean): Suggestions | undefined {
