@@ -30,6 +30,7 @@ const build = await rolldown({
   input: join(ROOT, 'src/main.ts'),
   platform: 'browser',
   plugins: [ourPlatform],
+  moduleTypes: { '.svg': 'text' },
   external: ['obsidian', /^@codemirror\//],
 });
 await build.write({ file: join(DIST, 'main.js'), format: 'cjs', exports: 'default', minify: true, postBanner: banner, codeSplitting: false });

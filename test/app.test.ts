@@ -201,6 +201,15 @@ describe.skipIf(!OBSIDIAN)('in Obsidian', () => {
     await app.page.waitForFunction(`[...app.workspace.activeLeaf.view.containerEl.querySelectorAll('.oak-diagrams-picture div')].some((div) => div.shadowRoot?.querySelector('symbol[id^="si-react"]'))`, undefined, { timeout: 5000 });
   });
 
+  test('the suggestions of technologies have their logo', async () => {
+    await openCode('logo.oak', 'flow\na "A" ');
+    await type('[tech: rea');
+    await listed('react');
+    await app.page.locator('.oak-diagrams-hints li', { hasText: 'react' }).first().locator('.is-painted > svg path').first().waitFor({ state: 'attached', timeout: 5000 });
+    expect(await app.page.locator('.oak-diagrams-hints .cm-completionDetail').first().isVisible()).toBe(true);
+    await app.page.keyboard.press('Escape');
+  });
+
   test('the command makes a file and opens it with its text', async () => {
     for (let n = 0; n < 2; n++) await run(`app.commands.executeCommandById('oak-diagrams:create')`).then(() => app.page.waitForTimeout(700));
     expect(await run(`return app.vault.getFiles().filter(({ name }) => /^Diagram.*\\.oak$/.test(name)).length`)).toBe(2);

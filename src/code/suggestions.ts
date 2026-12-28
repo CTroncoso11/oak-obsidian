@@ -5,6 +5,7 @@ import type { Picture, Suggestion } from 'oak-format/engine/analysis/types.js';
 import { EditorSuggest, setIcon, type App, type Editor, type EditorPosition, type EditorSuggestTriggerInfo } from 'obsidian';
 import { blockAt, blocksOfFile, noteBlocks } from './blocks.ts';
 import { suggestionsAt } from './asked.ts';
+import { showLogo } from './logo.ts';
 
 type Glyph = Extract<Picture, { kind: 'glyph' }>['name'];
 
@@ -34,6 +35,7 @@ function pictureOf(picture: Picture): HTMLElement {
   const place = createSpan({ cls: 'oak-diagrams-hint-picture', attr: { 'aria-hidden': 'true' } });
   if (picture.kind === 'color') place.createSpan({ cls: 'oak-diagrams-hint-color' }).style.background = picture.value;
   else setIcon(place, picture.kind === 'glyph' ? GLYPHS[picture.name] : picture.kind === 'ease' ? 'activity' : 'box');
+  if (picture.kind === 'icon') showLogo(place, picture.name);
   return place;
 }
 
