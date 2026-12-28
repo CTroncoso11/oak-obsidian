@@ -10,7 +10,7 @@ interface Logo {
 
 function drawn({ symbol, isPainted }: IconSymbol): Logo | undefined {
   const svg = new DOMParser().parseFromString(asSvg(symbol), 'image/svg+xml').documentElement;
-  return svg instanceof SVGElement ? { svg, isPainted } : undefined;
+  return svg.instanceOf(SVGElement) ? { svg, isPainted } : undefined;
 }
 
 async function find(name: string): Promise<Logo | undefined> {
