@@ -168,6 +168,7 @@ describe.skipIf(!OBSIDIAN)('in Obsidian', () => {
     await write('fault.md', 'Text\n\n```oak\nflow\na "A"\na -> c\n```\n\nEnd\n');
     await run(`await app.workspace.getLeaf(false).setViewState({ type: 'markdown', state: { file: 'fault.md', mode: 'source', source: true }, active: true })`);
     await app.page.locator('.markdown-source-view:visible .oak-diagrams-wrong').first().hover({ timeout: 6000 });
+    await app.page.locator('.cm-tooltip-hover.oak-diagrams-balloon .cm-diagnostic.oak-diagrams-problem').first().waitFor({ timeout: 5000 });
     await app.page.getByRole('button', { name: CREATE }).click({ timeout: 5000 });
     expect(await noteText()).toMatch(/^Text\n\n```oak\nflow\na "A"\nc "C"\na -> c\n```\n\nEnd\n$/);
   });

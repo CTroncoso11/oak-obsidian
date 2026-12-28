@@ -39,6 +39,16 @@ function rangeOf({ line, col, endCol }: Problem, starts: readonly number[], leng
   return { from, to: Math.min(Math.max(from, start + endCol - 1), length) };
 }
 
+/** The message in the balloon of CodeMirror. That balloon has no class of its own to style, so it gets ours once the message is in it. */
+function messageOf(text: string): HTMLElement {
+  const message = createSpan({ text });
+  queueMicrotask(() => {
+    message.closest('.cm-diagnostic')?.addClass('oak-diagrams-problem');
+    message.closest('.cm-tooltip-hover')?.addClass('oak-diagrams-balloon');
+  });
+  return message;
+}
+
 function diagnosticsOf(block: CodeBlock, blocksOf: BlocksOf): Diagnostic[] {
   const starts = [0, ...[...block.text.matchAll(/\n/g)].map(({ index }) => index + 1)];
   return analyze(block.text, 'oak').problems.map((problem) => {
@@ -49,7 +59,7 @@ function diagnosticsOf(block: CodeBlock, blocksOf: BlocksOf): Diagnostic[] {
       severity: problem.isNotice ? 'warning' : 'error',
       message: problem.message,
       markClass: 'oak-diagrams-wrong',
-      renderMessage: () => createSpan({ cls: 'oak-diagrams-problem', text: problem.message }),
+      renderMessage: () => messageOf(problem.message),
       actions: problem.fixes.slice(0, 3).map((fix) => ({
         name: fixLabel(fix),
         apply(view: EditorView) {

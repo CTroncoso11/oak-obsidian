@@ -113,7 +113,7 @@
   background: var(--background-primary);
 }
 
-.cm-tooltip.cm-tooltip-hover:has(.oak-diagrams-problem),
+.cm-tooltip.cm-tooltip-hover.oak-diagrams-balloon,
 .cm-tooltip.oak-diagrams-hints {
   overflow: hidden;
   border: 1px solid var(--background-modifier-border-hover);
@@ -123,7 +123,7 @@
   color: var(--text-normal);
 }
 
-.cm-diagnostic:has(.oak-diagrams-problem) {
+.cm-diagnostic.oak-diagrams-problem {
   max-width: 420px;
   padding: var(--size-4-2) var(--size-4-3);
   font-family: var(--font-interface);
@@ -193,7 +193,7 @@
   white-space: nowrap;
 }
 
-.cm-diagnostic:has(.oak-diagrams-problem) .cm-diagnosticAction {
+.cm-diagnostic.oak-diagrams-problem .cm-diagnosticAction {
   height: auto;
   margin-inline-start: var(--size-4-2);
   padding: var(--size-4-1) var(--size-4-2);
