@@ -138,8 +138,15 @@ describe.skipIf(!OBSIDIAN)('in Obsidian', () => {
     await bar.getByRole('button', { name: CREATE }).click();
     await bar.waitFor({ state: 'hidden', timeout: 5000 });
     expect(await fileText()).toContain('c "C"');
-    await app.page.keyboard.press('Control+z');
+    await app.page.keyboard.press('ControlOrMeta+z');
     expect(await fileText()).toBe('flow\na "A"\nb "B"\na -> c\n');
+  });
+
+  test('only the icons that the engine does not have are told as wrong', async () => {
+    await openCode('icons.oak', 'flow\na "A" [icon: "si:github"]\nb "B" [icon: "si:nope"]\n');
+    const bar = app.page.locator('.oak-diagrams-bar');
+    await bar.getByText('si:nope').waitFor({ timeout: 5000 });
+    expect(await bar.textContent()).not.toContain('si:github');
   });
 
   test('a block of a note has the same help, and the rest of the note stays as it is', async () => {

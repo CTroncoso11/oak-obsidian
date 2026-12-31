@@ -2,6 +2,7 @@ import { copyFile, cp, mkdir, readFile, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rolldown, type Plugin } from 'rolldown';
+import { iconNames } from './icon-names.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIST = join(ROOT, 'dist');
@@ -29,7 +30,7 @@ const ourPlatform: Plugin = {
 const build = await rolldown({
   input: join(ROOT, 'src/main.ts'),
   platform: 'browser',
-  plugins: [ourPlatform],
+  plugins: [ourPlatform, iconNames()],
   moduleTypes: { '.svg': 'text' },
   external: ['obsidian', /^@codemirror\//],
 });
