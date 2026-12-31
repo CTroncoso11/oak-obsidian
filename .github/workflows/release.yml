@@ -30,6 +30,13 @@ jobs:
           subject-path: |
             dist/main.js
             dist/styles.css
-      - run: gh release create "$GITHUB_REF_NAME" dist/main.js dist/manifest.json dist/styles.css dist/THIRD_PARTY.md --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes
+      - name: The release, tried again when GitHub does not answer
+        run: |
+          for wait in 10 30 0; do
+            if said=$(gh release create "$GITHUB_REF_NAME" dist/main.js dist/manifest.json dist/styles.css dist/THIRD_PARTY.md --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes 2>&1); then echo "$said"; exit 0; fi
+            echo "::warning title=gh release::${said//$'\n'/%0A}"
+            sleep "$wait"
+          done
+          exit 1
         env:
           GH_TOKEN: ${{ github.token }}
