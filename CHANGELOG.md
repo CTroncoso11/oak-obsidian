@@ -2,6 +2,33 @@
 
 All notable changes to Oak Diagrams for Obsidian. Earlier versions are described in the [releases](https://github.com/CTroncoso11/oak-obsidian/releases).
 
+## [0.3.3] - 2026-12-31
+
+### Highlights
+
+- **Format 5 and format 6 diagrams work.** With `format 5` you change how everything looks: the page, the zones, the boxes, the lines and each piece. With `format 6` you design your own boxes, with parts and ports. Before, both were told as errors.
+
+### Fixes
+
+- A plan with a duration of more than 9999 days or weeks is now told as an error, and not drawn.
+
+### Performance
+
+- A diagram in a note is drawn once when it appears, not twice.
+- When you write in a note, the `oak` blocks that did not change are not checked again.
+- A `.oak` file with one diagram is no longer read a second time to look for pages while you write.
+
+### Internal
+
+- Built on oak-format 0.10.0.
+- New tests cover the text that is asked or analyzed again.
+
+### Upgrading
+
+- Update from **Settings → Community plugins**. No changes to your notes or `.oak` files are needed.
+- A diagram with many lines that cross can take longer to draw than before: up to about half a second in our test with 30 to 150 boxes.
+- `main.js` grows from 4.3 MB to 4.4 MB.
+
 ## [0.3.2] - 2026-12-31
 
 ### Highlights
@@ -22,4 +49,5 @@ All notable changes to Oak Diagrams for Obsidian. Earlier versions are described
 - Update from **Settings → Community plugins**. No changes to your notes or `.oak` files are needed.
 - `main.js` grows from 4.2 MB to 4.3 MB, because it now carries the list of icon names.
 
+[0.3.3]: https://github.com/CTroncoso11/oak-obsidian/compare/0.3.2...0.3.3
 [0.3.2]: https://github.com/CTroncoso11/oak-obsidian/compare/0.3.1...0.3.2
