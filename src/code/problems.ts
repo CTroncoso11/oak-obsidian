@@ -1,9 +1,9 @@
 import { forEachDiagnostic, linter, setDiagnosticsEffect, type Diagnostic } from '@codemirror/lint';
 import type { EditorState, Extension } from '@codemirror/state';
 import { showPanel, type EditorView, type Panel } from '@codemirror/view';
-import { analyze } from 'oak-format/engine/analysis/analyze.js';
 import type { Fix, Problem } from 'oak-format/engine/analysis/types.js';
 import { texts } from '../texts.ts';
+import { problemsOf } from './asked.ts';
 import type { BlocksOf, CodeBlock } from './blocks.ts';
 
 const WAIT_MS = 500;
@@ -51,7 +51,7 @@ function messageOf(text: string): HTMLElement {
 
 function diagnosticsOf(block: CodeBlock, blocksOf: BlocksOf): Diagnostic[] {
   const starts = [0, ...[...block.text.matchAll(/\n/g)].map(({ index }) => index + 1)];
-  return analyze(block.text, 'oak').problems.map((problem) => {
+  return problemsOf(block.text).map((problem) => {
     const { from, to } = rangeOf(problem, starts, block.text.length);
     return {
       from: block.from + from,

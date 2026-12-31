@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { opensAlone, suggestionsAt } from '../src/code/asked.ts';
+import { opensAlone, problemsOf, suggestionsAt } from '../src/code/asked.ts';
 import { noteBlocks } from '../src/code/blocks.ts';
 
 const texts = (note: string): string[] => noteBlocks(note).map(({ from, to, text }) => {
@@ -49,4 +49,10 @@ describe('the list opens by itself', () => {
     expect(opensAlone(line, line.length, found)).toBe(true);
     expect(opensAlone('flow\na "A"', 10, found)).toBe(false);
   });
+});
+
+test('a text that did not change is not analyzed again', () => {
+  const problems = problemsOf('flow\na ->');
+  expect(problems.length).toBeGreaterThan(0);
+  expect(problemsOf('flow\na ->')).toBe(problems);
 });

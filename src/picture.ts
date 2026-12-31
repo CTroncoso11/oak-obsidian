@@ -1,6 +1,7 @@
 import { mount, type OakTheme, type OakViewer } from 'oak-format/embedded';
 import { Component, type App } from 'obsidian';
 import { icons } from './icons.ts';
+import { onceForEachText } from './source.ts';
 import { lang } from './texts.ts';
 
 const themeOf = (element: HTMLElement): OakTheme => (element.ownerDocument.body.classList.contains('theme-dark') ? 'dark' : 'light');
@@ -18,6 +19,7 @@ export class Picture extends Component {
   private setting: Setting | undefined;
   private text: string | undefined;
   private page: string | undefined;
+  private update: ((text: string) => Promise<unknown>) | undefined;
 
   constructor(
     private readonly app: App,
@@ -65,10 +67,12 @@ export class Picture extends Component {
     const now = this.setting;
     if (!this.viewer || now?.theme !== next.theme || now.document !== next.document || now.page !== next.page) {
       this.viewer?.destroy();
-      this.viewer = mount(place, text, { theme: next.theme, page, background: 'transparent', lang: lang() });
+      const viewer = mount(place, text, { theme: next.theme, page, background: 'transparent', lang: lang() });
+      this.viewer = viewer;
       this.setting = next;
+      // The viewer itself shows what is wrong.
+      this.update = onceForEachText((now) => viewer.update(now).catch(() => undefined));
     }
-    // The viewer itself shows what is wrong.
-    await this.viewer.update(text).catch(() => undefined);
+    await this.update?.(text);
   }
 }

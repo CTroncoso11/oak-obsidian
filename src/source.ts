@@ -18,6 +18,15 @@ export function readBlock(text: string): BlockSource {
 /** The language, and neither a file to show nor a diagram in JSON. */
 export const isOakText = (text: string): boolean => !text.trimStart().startsWith('{') && 'text' in readBlock(text);
 
+/** Asked again for a text that it still draws, a viewer starts over: the same text gets the answer of the first time. */
+export function onceForEachText(update: (text: string) => Promise<unknown>): (text: string) => Promise<unknown> {
+  let last: { text: string; done: Promise<unknown> } | undefined;
+  return (text) => {
+    if (last?.text !== text) last = { text, done: update(text) };
+    return last.done;
+  };
+}
+
 export interface OakPage {
   id: string;
   name: string;
@@ -27,6 +36,8 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 
 /** The pages of a file; none when it has only one diagram. */
 export function pagesOf(text: string): OakPage[] {
+  // A file with pages says so, so most files do not have to be read for this.
+  if (!text.includes('pages')) return [];
   const { data } = parse(text);
   if (!isObject(data) || !Array.isArray(data.pages)) return [];
   return data.pages.filter(isObject).flatMap(({ id, name }) => (typeof id === 'string' ? [{ id, name: typeof name === 'string' ? name : id }] : []));

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { pagesOf, readBlock } from '../src/source.ts';
+import { onceForEachText, pagesOf, readBlock } from '../src/source.ts';
 
 describe('what a block shows', () => {
   test.each([
@@ -18,4 +18,13 @@ test('the pages of a file, with the id of the ones that have no name', () => {
   expect(pagesOf('pages "T"\n\npage a "One"\n  flow\n  x "X"\n\npage b\n  flow\n  y "Y"\n')).toEqual([{ id: 'a', name: 'One' }, { id: 'b', name: 'b' }]);
   expect(pagesOf('flow\na "A"')).toEqual([]);
   expect(pagesOf('nothing')).toEqual([]);
+});
+
+test('a viewer is asked once for a text, until it is another one', async () => {
+  const asked: string[] = [];
+  const update = onceForEachText(async (text) => void asked.push(text));
+  await Promise.all([update('a'), update('a')]);
+  await update('b');
+  await update('a');
+  expect(asked).toEqual(['a', 'b', 'a']);
 });
