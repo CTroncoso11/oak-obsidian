@@ -20,12 +20,16 @@ jobs:
       - run: npm ci
       - name: The tag is the version of the manifest
         run: test "$(node -p "require('./manifest.json').version")" = "$GITHUB_REF_NAME"
+      - name: The notes are the ones of this version in the changelog
+        run: |
+          awk -v start="## [$GITHUB_REF_NAME]" 'index($0, start) == 1 { on = 1; next } /^## |^\[[0-9.]+\]: / { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"
       - run: npm run check
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
             dist/main.js
             dist/styles.css
-      - run: gh release create "$GITHUB_REF_NAME" dist/main.js dist/manifest.json dist/styles.css dist/THIRD_PARTY.md --title "$GITHUB_REF_NAME" --generate-notes
+      - run: gh release create "$GITHUB_REF_NAME" dist/main.js dist/manifest.json dist/styles.css dist/THIRD_PARTY.md --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
