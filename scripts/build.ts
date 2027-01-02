@@ -12,7 +12,7 @@ await rm(DIST, { recursive: true, force: true });
 await mkdir(DIST, { recursive: true });
 
 const [legal = ''] = /^\/\*![\s\S]*?\*\//.exec(await readFile(join(OAK, 'embedded.js'), 'utf8')) ?? [];
-if (!legal.includes('EPL-2.0')) throw new Error('The notice of oak-format has changed.');
+if (!legal.includes('Apache-2.0') || !legal.includes('see THIRD_PARTY.md')) throw new Error('The notice of oak-format has changed.');
 
 /** Obsidian installs only this file, so it says where the other notices are. */
 const banner = legal.replace('see THIRD_PARTY.md', 'see THIRD_PARTY.md in https://github.com/CTroncoso11/oak-obsidian/releases');
@@ -40,7 +40,7 @@ await build.close();
 await Promise.all([
   ...['manifest.json', 'styles.css', 'LICENSE'].map((file) => copyFile(join(ROOT, file), join(DIST, file))),
   copyFile(join(OAK, 'THIRD_PARTY.md'), join(DIST, 'THIRD_PARTY.md')),
-  ...['notices', 'elk-rs'].map((folder) => cp(join(OAK, folder), join(DIST, folder), { recursive: true })),
+  cp(join(OAK, 'notices'), join(DIST, 'notices'), { recursive: true }),
 ]);
 
 /** `npm run build -- <vault>` also installs the plugin in that vault. */

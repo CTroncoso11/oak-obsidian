@@ -2,6 +2,26 @@
 
 All notable changes to Oak Diagrams for Obsidian. Earlier versions are described in the [releases](https://github.com/CTroncoso11/oak-obsidian/releases).
 
+## [0.3.4] - 2027-01-02
+
+### Highlights
+
+- **New layout engine.** oak-format 0.13.2 places the boxes and the lines with its own engine, written in Rust, and ELK is not used anymore. In the tests of oak-format, drawings have half the line crossings, and a flow of 50 boxes is ready about 6 times sooner.
+- **Boxes stay in place while you write.** When the text of an open `.oak` file changes, its boxes stay as near as they can to where they were.
+
+### Fixes
+
+- A walkthrough with some brand icons, like the one of Amazon CloudFront, no longer shows an error in place of the drawing.
+- The moving lines of a sankey show when you point at its bands.
+
+### Upgrading
+
+- **Your drawings will look different.** The boxes of flow, architecture, ER, class and state diagrams can be in other places, and some drawings are larger. Your `.oak` files need no changes.
+
+### Internal
+
+- Built on oak-format 0.13.2. The plugin starts one worker, and not two.
+
 ## [0.3.3] - 2026-12-31
 
 ### Highlights
@@ -49,5 +69,6 @@ All notable changes to Oak Diagrams for Obsidian. Earlier versions are described
 - Update from **Settings → Community plugins**. No changes to your notes or `.oak` files are needed.
 - `main.js` grows from 4.2 MB to 4.3 MB, because it now carries the list of icon names.
 
+[0.3.4]: https://github.com/CTroncoso11/oak-obsidian/compare/0.3.3...0.3.4
 [0.3.3]: https://github.com/CTroncoso11/oak-obsidian/compare/0.3.2...0.3.3
 [0.3.2]: https://github.com/CTroncoso11/oak-obsidian/compare/0.3.1...0.3.2

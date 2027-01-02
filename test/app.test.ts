@@ -243,7 +243,7 @@ describe.skipIf(!OBSIDIAN)('in Obsidian', () => {
     await openNote('preview');
     await seen(/Order/);
     const ours = async (): Promise<string[]> => (await Promise.all(app.page.workers().map((worker) => worker.evaluate(() => self.name)))).filter((name) => name.startsWith('oak-')).sort();
-    expect(await ours()).toEqual(['oak-draw', 'oak-layout']);
+    expect(await ours()).toEqual(['oak-draw']);
     await run(`await app.plugins.disablePlugin('oak-diagrams')`);
     await expect.poll(ours, { timeout: 5000 }).toEqual([]);
     await run(`await app.plugins.enablePlugin('oak-diagrams')`);
