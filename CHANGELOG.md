@@ -2,6 +2,12 @@
 
 All notable changes to Oak Diagrams for Obsidian. Earlier versions are described in the [releases](https://github.com/CTroncoso11/oak-obsidian/releases).
 
+## [0.3.5] - 2027-01-02
+
+### Internal
+
+- The logos of the suggestions are compared with `instanceof`. Obsidian 1.16.0 marks its own `instanceOf` as deprecated. Nothing changes in how the plugin works.
+
 ## [0.3.4] - 2027-01-02
 
 ### Highlights
@@ -69,6 +75,7 @@ All notable changes to Oak Diagrams for Obsidian. Earlier versions are described
 - Update from **Settings → Community plugins**. No changes to your notes or `.oak` files are needed.
 - `main.js` grows from 4.2 MB to 4.3 MB, because it now carries the list of icon names.
 
+[0.3.5]: https://github.com/CTroncoso11/oak-obsidian/compare/0.3.4...0.3.5
 [0.3.4]: https://github.com/CTroncoso11/oak-obsidian/compare/0.3.3...0.3.4
 [0.3.3]: https://github.com/CTroncoso11/oak-obsidian/compare/0.3.2...0.3.3
 [0.3.2]: https://github.com/CTroncoso11/oak-obsidian/compare/0.3.1...0.3.2
